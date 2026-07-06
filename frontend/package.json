@@ -1,0 +1,14 @@
+{
+  "name": "stock-management-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dashboard UI for the stock management tool",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "chart.js": "^4.4.0",
+    "express": "^4.19.0"
+  }
+}

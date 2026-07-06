@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Stock Dashboard</h1>
+    <div class="header-controls">
+      <span id="last-refreshed" class="muted"></span>
+      <button id="refresh-btn">Refresh</button>
+      <div class="toggle" id="currency-toggle">
+        <button data-currency="HKD" class="active">HKD</button>
+        <button data-currency="USD">USD</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="tiles">
+    <div class="tile">
+      <div class="tile-label">Market Value</div>
+      <div class="tile-value" id="tile-value">–</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Cost Basis</div>
+      <div class="tile-value" id="tile-cost">–</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Unrealized P&amp;L</div>
+      <div class="tile-value" id="tile-pnl">–</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">P&amp;L %</div>
+      <div class="tile-value" id="tile-pnl-pct">–</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Add Stock</h2>
+    <div class="form-row">
+      <input id="ticker-input" placeholder="Ticker e.g. AAPL or 0005.HK" />
+      <button id="add-ticker-btn">Add</button>
+      <span id="ticker-error" class="error"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Positions</h2>
+    <div class="form-row">
+      <input id="pos-ticker" placeholder="Ticker" />
+      <input id="pos-shares" type="number" min="0" step="any" placeholder="Shares" />
+      <input id="pos-cost" type="number" min="0" step="any" placeholder="Cost / share" />
+      <select id="pos-currency">
+        <option value="HKD">HKD</option>
+        <option value="USD">USD</option>
+      </select>
+      <button id="add-position-btn">Add Position</button>
+      <span id="position-error" class="error"></span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Ticker</th><th>Name</th><th>Shares</th><th>Cost/Share</th>
+          <th>Last Close</th><th>Market Value</th><th>P&amp;L</th><th>P&amp;L %</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="positions-body"></tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2 id="chart-title">Price &amp; Forecast — click a ticker above</h2>
+    <div class="chart-wrap"><canvas id="chart-canvas"></canvas></div>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/vendor/chart.umd.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
