@@ -48,6 +48,7 @@ def build_portfolio(conn, usdhkd):
         rows.append(
             {
                 "id": pos["id"],
+                "broker": pos.get("broker", ""),
                 "ticker": pos["ticker"],
                 "name": stock.get("name", pos["ticker"]),
                 "shares": pos["shares"],

@@ -85,11 +85,11 @@ def latest_close(conn, ticker):
     return (row["date"], row["close"]) if row else None
 
 
-def add_position(conn, ticker, shares, cost_per_share, cost_currency):
+def add_position(conn, ticker, shares, cost_per_share, cost_currency, broker=""):
     cur = conn.execute(
-        "INSERT INTO positions (ticker, shares, cost_per_share, cost_currency, created_at)"
-        " VALUES (?, ?, ?, ?, ?)",
-        (ticker, shares, cost_per_share, cost_currency, now_iso()),
+        "INSERT INTO positions (ticker, shares, cost_per_share, cost_currency, broker, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        (ticker, shares, cost_per_share, cost_currency, broker, now_iso()),
     )
     conn.commit()
     return cur.lastrowid
@@ -97,7 +97,7 @@ def add_position(conn, ticker, shares, cost_per_share, cost_currency):
 
 def list_positions(conn):
     rows = conn.execute(
-        "SELECT id, ticker, shares, cost_per_share, cost_currency, created_at"
+        "SELECT id, ticker, shares, cost_per_share, cost_currency, broker, created_at"
         " FROM positions ORDER BY id"
     ).fetchall()
     return [dict(r) for r in rows]

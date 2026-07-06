@@ -1,4 +1,6 @@
-const API = "http://localhost:8000";
+// 127.0.0.1 (not localhost): Docker Desktop forwards [::1]:8000, so the
+// browser's IPv6-first localhost lookup would hit a container, not this API.
+const API = "http://127.0.0.1:8000";
 
 const state = {
   currency: "HKD", // display currency: "HKD" | "USD"
@@ -31,6 +33,16 @@ function gainLossClass(both) {
   if (!both) return "";
   const value = state.currency === "HKD" ? both.hkd : both.usd;
   return value > 0 ? "gain" : value < 0 ? "loss" : "";
+}
+
+// fixed-currency formatters for the Excel-style position columns
+function fmtIn(both, currency) {
+  if (!both) return "–";
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 2,
+  }).format(currency === "HKD" ? both.hkd : both.usd);
 }
 
 // ---------- api ----------
@@ -87,18 +99,15 @@ function renderPositions() {
   const rows = state.portfolio ? state.portfolio.positions : [];
   for (const row of rows) {
     const tr = document.createElement("tr");
-    const close =
-      row.latest_close === null
-        ? "–"
-        : `${row.latest_close.toFixed(2)} ${row.stock_currency}`;
     tr.innerHTML = `
       <td>${row.ticker}</td>
-      <td>${row.name}</td>
+      <td>${row.broker || "–"}</td>
       <td>${row.shares}</td>
       <td>${row.cost_per_share.toFixed(2)} ${row.cost_currency}</td>
-      <td>${close}</td>
-      <td>${fmtMoney(row.market_value)}</td>
-      <td class="${gainLossClass(row.pnl)}">${fmtMoney(row.pnl)}</td>
+      <td>${fmtIn(row.market_value, "USD")}</td>
+      <td>${fmtIn(row.cost_basis, "HKD")}</td>
+      <td class="${gainLossClass(row.pnl)}">${fmtIn(row.pnl, "USD")}</td>
+      <td class="${gainLossClass(row.pnl)}">${fmtIn(row.pnl, "HKD")}</td>
       <td class="${gainLossClass(row.pnl)}">${fmtPct(row.pnl_pct)}</td>
       <td><button class="link-btn" data-delete="${row.id}">✕</button></td>
     `;
@@ -235,6 +244,7 @@ $("add-position-btn").addEventListener("click", async () => {
     shares: parseFloat($("pos-shares").value),
     cost_per_share: parseFloat($("pos-cost").value),
     cost_currency: $("pos-currency").value,
+    broker: $("pos-broker").value,
   };
   if (!payload.ticker || !(payload.shares > 0) || !(payload.cost_per_share > 0)) {
     errEl.textContent = "Enter a ticker, positive shares, and positive cost.";

@@ -47,6 +47,7 @@
     </div>
   </section>
 
+  <div class="split">
   <section class="panel">
     <h2>Positions</h2>
     <div class="form-row">
@@ -57,14 +58,19 @@
         <option value="HKD">HKD</option>
         <option value="USD">USD</option>
       </select>
+      <select id="pos-broker">
+        <option value="IB">IB</option>
+        <option value="HS">HS</option>
+      </select>
       <button id="add-position-btn">Add Position</button>
       <span id="position-error" class="error"></span>
     </div>
     <table>
       <thead>
         <tr>
-          <th>Ticker</th><th>Name</th><th>Shares</th><th>Cost/Share</th>
-          <th>Last Close</th><th>Market Value</th><th>P&amp;L</th><th>P&amp;L %</th><th></th>
+          <th>Stock</th><th>Broker</th><th>Shares</th><th>Cost/Share</th>
+          <th>Market (USD)</th><th>Investment (HKD)</th>
+          <th>Profits (USD)</th><th>HKD Profits</th><th>P&amp;L %</th><th></th>
         </tr>
       </thead>
       <tbody id="positions-body"></tbody>
@@ -72,9 +78,10 @@
   </section>
 
   <section class="panel">
-    <h2 id="chart-title">Price &amp; Forecast — click a ticker above</h2>
+    <h2 id="chart-title">Price &amp; Forecast — click a ticker</h2>
     <div class="chart-wrap"><canvas id="chart-canvas"></canvas></div>
   </section>
+  </div>
 
   <div id="toast" class="toast hidden"></div>
 

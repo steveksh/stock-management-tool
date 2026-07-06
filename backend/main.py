@@ -101,6 +101,7 @@ class AddPositionRequest(BaseModel):
     shares: float = Field(gt=0)
     cost_per_share: float = Field(gt=0)
     cost_currency: Literal["HKD", "USD"]
+    broker: Literal["IB", "HS", ""] = ""
 
 
 @app.post("/positions", status_code=201)
@@ -109,7 +110,7 @@ def add_position(body: AddPositionRequest, conn=Depends(get_db)):
     if not store.stock_exists(conn, ticker):
         raise HTTPException(404, detail=f"'{ticker}' is not tracked; add the stock first")
     pos_id = store.add_position(
-        conn, ticker, body.shares, body.cost_per_share, body.cost_currency
+        conn, ticker, body.shares, body.cost_per_share, body.cost_currency, body.broker
     )
     return {
         "id": pos_id,
@@ -117,6 +118,7 @@ def add_position(body: AddPositionRequest, conn=Depends(get_db)):
         "shares": body.shares,
         "cost_per_share": body.cost_per_share,
         "cost_currency": body.cost_currency,
+        "broker": body.broker,
     }
 
 

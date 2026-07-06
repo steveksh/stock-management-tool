@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS positions (
     shares REAL NOT NULL,
     cost_per_share REAL NOT NULL,
     cost_currency TEXT NOT NULL CHECK (cost_currency IN ('HKD', 'USD')),
+    broker TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS fx_rates (
@@ -47,4 +48,8 @@ def get_conn(db_path=DB_PATH):
 
 def init_db(conn):
     conn.executescript(SCHEMA)
+    # migrate pre-broker databases in place without touching existing rows
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(positions)")}
+    if "broker" not in cols:
+        conn.execute("ALTER TABLE positions ADD COLUMN broker TEXT NOT NULL DEFAULT ''")
     conn.commit()

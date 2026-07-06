@@ -31,11 +31,12 @@ def with_stock(client, mock_yahoo_ok):
 def test_add_position(with_stock):
     resp = with_stock.post(
         "/positions",
-        json={"ticker": "aapl", "shares": 10, "cost_per_share": 90, "cost_currency": "USD"},
+        json={"ticker": "aapl", "shares": 10, "cost_per_share": 90, "cost_currency": "USD", "broker": "IB"},
     )
     assert resp.status_code == 201
     body = resp.json()
     assert body["ticker"] == "AAPL"
+    assert body["broker"] == "IB"
     assert body["id"] >= 1
 
 
