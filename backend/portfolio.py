@@ -65,12 +65,34 @@ def build_portfolio(conn, usdhkd):
         total_value = _add(total_value, value)
         total_cost = _add(total_cost, cost)
     total_pnl = _sub(total_value, total_cost)
+
+    # manually entered funds: broker deposits and liquid cash -> real profit
+    funds = {}
+    invested = _zero()
+    liquid = _zero()
+    for key, row in store.get_funds(conn).items():
+        both = to_both(row["amount"], row["currency"], usdhkd)
+        funds[key] = {"amount": row["amount"], "currency": row["currency"], "both": both}
+        if key.startswith("investment"):
+            invested = _add(invested, both)
+        else:
+            # liquid_funds, ib_value, ...: holdings that count toward liquidity
+            liquid = _add(liquid, both)
+    liquidity = _add(total_value, liquid)
+    real_pnl = _sub(liquidity, invested)
+
     return {
         "totals": {
             "market_value": total_value,
             "cost_basis": total_cost,
             "pnl": total_pnl,
             "pnl_pct": _pct(total_pnl, total_cost),
+            "invested": invested,
+            "liquid_funds": liquid,
+            "liquidity": liquidity,
+            "real_pnl": real_pnl,
+            "real_pnl_pct": _pct(real_pnl, invested),
         },
         "positions": rows,
+        "funds": funds,
     }

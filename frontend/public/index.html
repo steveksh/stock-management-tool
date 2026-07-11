@@ -36,6 +36,38 @@
       <div class="tile-label">P&amp;L %</div>
       <div class="tile-value" id="tile-pnl-pct">–</div>
     </div>
+    <div class="tile">
+      <div class="tile-label">Total Invested</div>
+      <div class="tile-value" id="tile-invested">–</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Liquidity</div>
+      <div class="tile-value" id="tile-liquidity">–</div>
+    </div>
+    <div class="tile">
+      <div class="tile-label">Real Profit</div>
+      <div class="tile-value" id="tile-real-pnl">–</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>My Investment (for real profit)</h2>
+    <div class="form-row">
+      <label class="fund-field">Investment (IB)
+        <input id="fund-investment_ib" type="number" min="0" step="any" placeholder="0" />
+        <select id="fundcur-investment_ib"><option value="HKD">HKD</option><option value="USD">USD</option></select>
+      </label>
+      <label class="fund-field">Investment (HS)
+        <input id="fund-investment_hs" type="number" min="0" step="any" placeholder="0" />
+        <select id="fundcur-investment_hs"><option value="HKD">HKD</option><option value="USD">USD</option></select>
+      </label>
+      <label class="fund-field">Liquid funds
+        <input id="fund-liquid_funds" type="number" min="0" step="any" placeholder="0" />
+        <select id="fundcur-liquid_funds"><option value="USD">USD</option><option value="HKD">HKD</option></select>
+      </label>
+      <button id="save-funds-btn">Save</button>
+      <span id="funds-error" class="error"></span>
+    </div>
   </section>
 
   <section class="panel">
@@ -65,6 +97,7 @@
       <button id="add-position-btn">Add Position</button>
       <span id="position-error" class="error"></span>
     </div>
+    <div id="ticker-chips" class="chips"></div>
     <table>
       <thead>
         <tr>
@@ -74,12 +107,17 @@
         </tr>
       </thead>
       <tbody id="positions-body"></tbody>
+      <tfoot id="positions-foot"></tfoot>
     </table>
   </section>
 
   <section class="panel">
-    <h2 id="chart-title">Price &amp; Forecast — click a ticker</h2>
+    <h2 id="chart-title">Price &amp; Forecast — select a ticker</h2>
     <div class="chart-wrap"><canvas id="chart-canvas"></canvas></div>
+    <h2 class="sub-chart-title">MACD (12, 26, 9)</h2>
+    <div class="chart-wrap small"><canvas id="macd-canvas"></canvas></div>
+    <h2 class="sub-chart-title">RSI (14)</h2>
+    <div class="chart-wrap small"><canvas id="rsi-canvas"></canvas></div>
   </section>
   </div>
 

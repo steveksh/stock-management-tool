@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 import db
 import forecast
+import indicators
 import portfolio
 import store
 import yahoo
@@ -88,11 +89,17 @@ def stock_series(ticker: str, conn=Depends(get_db)):
     ).fetchone()
     if row is None:
         raise HTTPException(404, detail=f"'{ticker}' is not tracked")
+    history = store.get_history(conn, ticker)
+    closes = [h["close"] for h in history]
     return {
         "ticker": ticker,
         "currency": row["currency"],
-        "history": store.get_history(conn, ticker),
+        "history": history,
         "forecast": store.get_predictions(conn, ticker),
+        "indicators": {
+            "rsi": indicators.rsi(closes),
+            "macd": indicators.macd(closes),
+        },
     }
 
 
@@ -132,6 +139,18 @@ def delete_position(position_id: int, conn=Depends(get_db)):
     if not store.delete_position(conn, position_id):
         raise HTTPException(404, detail=f"No position with id {position_id}")
     return {"deleted": position_id}
+
+
+class FundRequest(BaseModel):
+    key: Literal["investment_ib", "investment_hs", "liquid_funds", "ib_value"]
+    amount: float = Field(ge=0)
+    currency: Literal["HKD", "USD"]
+
+
+@app.post("/funds")
+def save_fund(body: FundRequest, conn=Depends(get_db)):
+    store.save_fund(conn, body.key, body.amount, body.currency)
+    return {"key": body.key, "amount": body.amount, "currency": body.currency}
 
 
 def _get_or_fetch_fx(conn):

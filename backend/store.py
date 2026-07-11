@@ -124,6 +124,19 @@ def get_fx(conn, pair):
     return dict(row) if row else None
 
 
+def save_fund(conn, key, amount, currency):
+    conn.execute(
+        "INSERT OR REPLACE INTO funds (key, amount, currency, updated_at) VALUES (?, ?, ?, ?)",
+        (key, amount, currency, now_iso()),
+    )
+    conn.commit()
+
+
+def get_funds(conn):
+    rows = conn.execute("SELECT key, amount, currency FROM funds").fetchall()
+    return {r["key"]: {"amount": r["amount"], "currency": r["currency"]} for r in rows}
+
+
 def latest_price_date(conn):
     row = conn.execute("SELECT MAX(date) AS d FROM prices").fetchone()
     return row["d"]

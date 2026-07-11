@@ -37,6 +37,12 @@ CREATE TABLE IF NOT EXISTS fx_rates (
     rate REAL NOT NULL,
     fetched_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS funds (
+    key TEXT PRIMARY KEY,
+    amount REAL NOT NULL,
+    currency TEXT NOT NULL CHECK (currency IN ('HKD', 'USD')),
+    updated_at TEXT NOT NULL
+);
 """
 
 

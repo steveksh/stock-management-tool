@@ -6,7 +6,10 @@ const state = {
   currency: "HKD", // display currency: "HKD" | "USD"
   portfolio: null,
   selectedTicker: null,
+  positionFilter: "ALL", // "ALL" or a ticker
   chart: null,
+  macdChart: null,
+  rsiChart: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -88,15 +91,48 @@ function renderTiles() {
   const pctEl = $("tile-pnl-pct");
   pctEl.textContent = fmtPct(p.totals.pnl_pct);
   pctEl.className = `tile-value ${gainLossClass(p.totals.pnl)}`;
+  $("tile-invested").textContent = fmtMoney(p.totals.invested);
+  $("tile-liquidity").textContent = fmtMoney(p.totals.liquidity);
+  const realEl = $("tile-real-pnl");
+  const realPct = p.totals.real_pnl_pct;
+  realEl.textContent =
+    fmtMoney(p.totals.real_pnl) + (realPct ? ` (${fmtPct(realPct)})` : "");
+  realEl.className = `tile-value ${gainLossClass(p.totals.real_pnl)}`;
   const fxTime = p.fx_fetched_at ? new Date(p.fx_fetched_at).toLocaleString() : "never";
   $("last-refreshed").textContent =
     `USD/HKD ${p.usdhkd.toFixed(4)} · prices to ${p.latest_price_date || "n/a"} · FX fetched ${fxTime}`;
 }
 
+function renderTickerChips() {
+  const all = state.portfolio ? state.portfolio.positions : [];
+  const counts = {};
+  for (const row of all) counts[row.ticker] = (counts[row.ticker] || 0) + 1;
+  const box = $("ticker-chips");
+  box.innerHTML = "";
+  const tickers = ["ALL", ...Object.keys(counts).sort()];
+  for (const t of tickers) {
+    const btn = document.createElement("button");
+    btn.textContent = t === "ALL" ? `All (${all.length})` : `${t} (${counts[t]})`;
+    btn.classList.toggle("active", state.positionFilter === t);
+    btn.addEventListener("click", () => {
+      state.positionFilter = t;
+      renderTickerChips();
+      renderPositions();
+      if (t !== "ALL") selectTicker(t);
+    });
+    box.appendChild(btn);
+  }
+}
+
 function renderPositions() {
+  renderTickerChips();
   const tbody = $("positions-body");
   tbody.innerHTML = "";
-  const rows = state.portfolio ? state.portfolio.positions : [];
+  const all = state.portfolio ? state.portfolio.positions : [];
+  const rows =
+    state.positionFilter === "ALL"
+      ? all
+      : all.filter((r) => r.ticker === state.positionFilter);
   for (const row of rows) {
     const tr = document.createElement("tr");
     tr.innerHTML = `
@@ -117,6 +153,7 @@ function renderPositions() {
     });
     tbody.appendChild(tr);
   }
+  renderPositionsFooter(rows);
   tbody.querySelectorAll("[data-delete]").forEach((btn) =>
     btn.addEventListener("click", async () => {
       try {
@@ -128,6 +165,36 @@ function renderPositions() {
       }
     })
   );
+}
+
+function renderPositionsFooter(rows) {
+  const tfoot = $("positions-foot");
+  tfoot.innerHTML = "";
+  if (!rows.length) return;
+  const sum = (pick) =>
+    rows.reduce((acc, r) => ({ hkd: acc.hkd + pick(r).hkd, usd: acc.usd + pick(r).usd }), {
+      hkd: 0,
+      usd: 0,
+    });
+  const value = sum((r) => r.market_value);
+  const cost = sum((r) => r.cost_basis);
+  const pnl = sum((r) => r.pnl);
+  const pct =
+    cost.usd !== 0 ? { hkd: pnl.hkd / cost.hkd, usd: pnl.usd / cost.usd } : null;
+  const shares = rows.reduce((acc, r) => acc + r.shares, 0);
+  const label = state.positionFilter === "ALL" ? "Total" : `${state.positionFilter} total`;
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td>${label}</td><td></td>
+    <td>${shares}</td><td></td>
+    <td>${fmtIn(value, "USD")}</td>
+    <td>${fmtIn(cost, "HKD")}</td>
+    <td class="${gainLossClass(pnl)}">${fmtIn(pnl, "USD")}</td>
+    <td class="${gainLossClass(pnl)}">${fmtIn(pnl, "HKD")}</td>
+    <td class="${gainLossClass(pnl)}">${fmtPct(pct)}</td>
+    <td></td>
+  `;
+  tfoot.appendChild(tr);
 }
 
 async function selectTicker(ticker) {
@@ -185,15 +252,118 @@ function renderChart(series) {
       scales: { x: { ticks: { maxTicksLimit: 12 } } },
     },
   });
+  renderIndicatorCharts(series);
+}
+
+const INDICATOR_OPTS = {
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { mode: "index", intersect: false },
+  plugins: { legend: { labels: { boxWidth: 12, font: { size: 10 } } } },
+  scales: { x: { ticks: { maxTicksLimit: 8, font: { size: 9 } } } },
+};
+
+function renderIndicatorCharts(series) {
+  const ind = series.indicators || {};
+  const labels = series.history.map((p) => p.date);
+
+  if (state.macdChart) state.macdChart.destroy();
+  const macd = ind.macd || { macd: [], signal: [], histogram: [] };
+  state.macdChart = new Chart($("macd-canvas"), {
+    data: {
+      labels,
+      datasets: [
+        {
+          type: "bar",
+          label: "Histogram",
+          data: macd.histogram,
+          backgroundColor: macd.histogram.map((v) =>
+            v >= 0 ? "rgba(20,122,61,0.5)" : "rgba(179,38,30,0.5)"
+          ),
+        },
+        {
+          type: "line",
+          label: "MACD",
+          data: macd.macd,
+          borderColor: "#2456a6",
+          pointRadius: 0,
+          borderWidth: 1.5,
+        },
+        {
+          type: "line",
+          label: "Signal",
+          data: macd.signal,
+          borderColor: "#c77817",
+          pointRadius: 0,
+          borderWidth: 1.5,
+        },
+      ],
+    },
+    options: INDICATOR_OPTS,
+  });
+
+  if (state.rsiChart) state.rsiChart.destroy();
+  const rsi = ind.rsi || [];
+  state.rsiChart = new Chart($("rsi-canvas"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "RSI",
+          data: rsi,
+          borderColor: "#6f42c1",
+          pointRadius: 0,
+          borderWidth: 1.5,
+        },
+        {
+          label: "70",
+          data: labels.map(() => 70),
+          borderColor: "rgba(179,38,30,0.4)",
+          borderDash: [4, 4],
+          pointRadius: 0,
+          borderWidth: 1,
+        },
+        {
+          label: "30",
+          data: labels.map(() => 30),
+          borderColor: "rgba(20,122,61,0.4)",
+          borderDash: [4, 4],
+          pointRadius: 0,
+          borderWidth: 1,
+        },
+      ],
+    },
+    options: {
+      ...INDICATOR_OPTS,
+      scales: { ...INDICATOR_OPTS.scales, y: { min: 0, max: 100 } },
+    },
+  });
 }
 
 // ---------- loading ----------
+
+const FUND_KEYS = ["investment_ib", "investment_hs", "liquid_funds"];
+
+function fillFundInputs() {
+  const funds = (state.portfolio && state.portfolio.funds) || {};
+  for (const key of FUND_KEYS) {
+    const input = $(`fund-${key}`);
+    // don't clobber a value the user is currently editing
+    if (document.activeElement === input) continue;
+    if (funds[key]) {
+      input.value = funds[key].amount;
+      $(`fundcur-${key}`).value = funds[key].currency;
+    }
+  }
+}
 
 async function loadPortfolio() {
   try {
     state.portfolio = await api("/portfolio");
     renderTiles();
     renderPositions();
+    fillFundInputs();
   } catch (err) {
     toast(err.message, true);
   }
@@ -254,6 +424,29 @@ $("add-position-btn").addEventListener("click", async () => {
     await api("/positions", { method: "POST", body: JSON.stringify(payload) });
     ["pos-ticker", "pos-shares", "pos-cost"].forEach((id) => ($(id).value = ""));
     toast("Position added");
+    await loadPortfolio();
+  } catch (err) {
+    errEl.textContent = err.message;
+  }
+});
+
+$("save-funds-btn").addEventListener("click", async () => {
+  const errEl = $("funds-error");
+  errEl.textContent = "";
+  try {
+    for (const key of FUND_KEYS) {
+      const raw = $(`fund-${key}`).value;
+      if (raw === "") continue; // untouched field: keep stored value
+      await api("/funds", {
+        method: "POST",
+        body: JSON.stringify({
+          key,
+          amount: parseFloat(raw) || 0,
+          currency: $(`fundcur-${key}`).value,
+        }),
+      });
+    }
+    toast("Funds saved");
     await loadPortfolio();
   } catch (err) {
     errEl.textContent = err.message;

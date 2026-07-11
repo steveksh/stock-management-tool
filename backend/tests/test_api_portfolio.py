@@ -93,6 +93,34 @@ def test_portfolio_fetches_fx_when_missing_and_502_when_unavailable(client, monk
     assert resp.status_code == 502
 
 
+def test_funds_and_real_profit(with_stock):
+    with_stock.post(
+        "/positions",
+        json={"ticker": "AAPL", "shares": 10, "cost_per_share": 90, "cost_currency": "USD"},
+    )
+    assert with_stock.post("/funds", json={"key": "investment_ib", "amount": 7800, "currency": "HKD"}).status_code == 200
+    assert with_stock.post("/funds", json={"key": "investment_hs", "amount": 1000, "currency": "USD"}).status_code == 200
+    assert with_stock.post("/funds", json={"key": "liquid_funds", "amount": 100, "currency": "USD"}).status_code == 200
+    body = with_stock.get("/portfolio").json()
+    totals = body["totals"]
+    # invested: 7800 HKD (=1000 USD at 7.8) + 1000 USD = 2000 USD
+    assert totals["invested"]["usd"] == 2000.0
+    # liquidity: market value 1990 USD + liquid 100 USD
+    assert totals["liquidity"]["usd"] == 2090.0
+    assert totals["real_pnl"]["usd"] == 90.0
+    assert abs(totals["real_pnl_pct"]["usd"] - 90.0 / 2000.0) < 1e-9
+    assert body["funds"]["investment_ib"]["amount"] == 7800
+    # upsert: saving again replaces, not duplicates
+    with_stock.post("/funds", json={"key": "liquid_funds", "amount": 200, "currency": "USD"})
+    body = with_stock.get("/portfolio").json()
+    assert body["totals"]["liquidity"]["usd"] == 2190.0
+
+
+def test_funds_rejects_unknown_key(with_stock):
+    resp = with_stock.post("/funds", json={"key": "mystery", "amount": 1, "currency": "USD"})
+    assert resp.status_code == 422
+
+
 def test_refresh_updates_prices_and_fx(with_stock, monkeypatch):
     def fresh_fetch(ticker):
         return {"name": f"{ticker} Inc", "currency": "USD", "closes": fake_closes(n=101)}
